@@ -32,10 +32,9 @@ Install or provide locally:
 
 - `ffmpeg` on `PATH`, or pass `--ffmpeg-path`
 - `ollama` on `PATH`
-- local Ollama models already pulled:
+- expects these models, replace in the config:
   - `gemma2:latest`
   - `rscr/vikhr_llama3.1_8b:Q4_K_M`
-or modify the config/default.jsonc
 
 ## Configuration
 
