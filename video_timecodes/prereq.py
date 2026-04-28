@@ -131,8 +131,7 @@ def run_prereq_checks(video_path: Path, config: AppConfig, ffmpeg_executable: st
     ]
     required_models = sorted(
         {
-            config.ollama.english_model,
-            config.ollama.russian_model,
+            *config.ollama.language_models.values(),
             config.ollama.fallback_model,
         }
     )

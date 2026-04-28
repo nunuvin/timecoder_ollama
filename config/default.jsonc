@@ -12,8 +12,10 @@
   "ollama": {
     "executable": "ollama",
     "timeout_seconds": 600,
-    "english_model": "gemma2:latest",
-    "russian_model": "rscr/vikhr_llama3.1_8b:Q4_K_M",
+    "language_models": {
+      "en": "gemma2:latest",
+      "ru": "rscr/vikhr_llama3.1_8b:Q4_K_M"
+    },
     "fallback_model": "gemma2:latest"
   },
 

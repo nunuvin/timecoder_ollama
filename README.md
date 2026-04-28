@@ -33,8 +33,9 @@ Install or provide locally:
 - `ffmpeg` on `PATH`, or pass `--ffmpeg-path`
 - `ollama` on `PATH`
 - local Ollama models already pulled:
-  - `qwen3:latest`
+  - `gemma2:latest`
   - `rscr/vikhr_llama3.1_8b:Q4_K_M`
+or modify the config/default.jsonc
 
 ## Configuration
 
@@ -48,13 +49,30 @@ Defaults live in `config/default.jsonc`. Copy it if you want a project-specific 
 Relevant settings:
 
 - `whisper.language`: `null` means auto-detect
-- `ollama.english_model`: used when Whisper detects English
-- `ollama.russian_model`: used when Whisper detects Russian
+- `ollama.language_models`: map Whisper language codes like `en`, `ru`, `de`, `es`, `pt-br` to Ollama model names
+- `ollama.fallback_model`: used when no language-code mapping matches
 - `chunking.strategy`: `both`, `seconds`, or `fragments`
 - `chunking.mode`: `seconds` or `segments`
 - `prompts.system_prompt`: the base prompt for chunk topic generation
 - `prompts.similarity_prompt`: the base prompt for same-topic vs changed-topic checks
 - `prompts.title_word_limit`: topic title cap
+
+Example language mapping:
+
+```jsonc
+"ollama": {
+  "executable": "ollama",
+  "timeout_seconds": 600,
+  "language_models": {
+    "en": "gemma2:latest",
+    "ru": "rscr/vikhr_llama3.1_8b:Q4_K_M",
+    "de": "some-german-model:latest",
+    "es": "some-spanish-model:latest",
+    "pt-br": "some-brazilian-portuguese-model:latest"
+  },
+  "fallback_model": "gemma2:latest"
+}
+```
 
 ## Usage
 
@@ -62,6 +80,13 @@ Basic run:
 
 ```powershell
 python main.py path\to\video.mp4
+```
+
+Choose a different output destination directory:
+
+```powershell
+python main.py path\to\video.mp4 --output-destination outputs
+python main.py path\to\video.mp4 --output-destination my_results
 ```
 
 The final timecode list is printed to stdout by default at the end of the run in a separated block. Disable that with:
@@ -117,7 +142,7 @@ python main.py path\to\video.mp4 --language ru
 
 ## Output files
 
-Each run writes to `outputs/<video-stem>/` by default.
+Each run writes to `<output-destination>/<video-stem>/` by default, with `outputs` as the default destination directory.
 
 Normal runs clear the existing run directory first and keep only the per-strategy timecode text files. Verbose or debug-like runs keep the richer artifacts for inspection.
 

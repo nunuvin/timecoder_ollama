@@ -90,8 +90,7 @@ class OllamaConfig:
 
     executable: str
     timeout_seconds: int
-    english_model: str
-    russian_model: str
+    language_models: dict[str, str]
     fallback_model: str
 
 
@@ -136,11 +135,14 @@ class AppConfig:
     def model_for_language(self, language_code: str | None) -> str:
         """Return the configured Ollama model for a Whisper language code."""
 
-        normalized = (language_code or "").lower()
-        if normalized.startswith("en"):
-            return self.ollama.english_model
-        if normalized.startswith("ru"):
-            return self.ollama.russian_model
+        normalized = (language_code or "").strip().lower()
+        if normalized in self.ollama.language_models:
+            return self.ollama.language_models[normalized]
+
+        primary_subtag = normalized.split("-", 1)[0] if normalized else ""
+        if primary_subtag in self.ollama.language_models:
+            return self.ollama.language_models[primary_subtag]
+
         return self.ollama.fallback_model
 
 
@@ -174,6 +176,20 @@ def _expect_optional_str(value: Any, field_name: str) -> str | None:
     raise ValueError(f"Expected '{field_name}' to be a string or null")
 
 
+def _expect_str_mapping(value: Any, field_name: str) -> dict[str, str]:
+    if not isinstance(value, dict):
+        raise ValueError(f"Expected '{field_name}' to be an object")
+
+    mapping: dict[str, str] = {}
+    for raw_key, raw_value in value.items():
+        if not isinstance(raw_key, str) or not raw_key.strip():
+            raise ValueError(f"Expected '{field_name}' keys to be non-empty strings")
+        if not isinstance(raw_value, str) or not raw_value.strip():
+            raise ValueError(f"Expected '{field_name}.{raw_key}' to be a non-empty string")
+        mapping[raw_key.strip().lower()] = raw_value.strip()
+    return mapping
+
+
 def _validate_chunk_mode(mode: str) -> str:
     if mode not in {"seconds", "segments"}:
         raise ValueError("chunking.mode must be either 'seconds' or 'segments'")
@@ -184,6 +200,25 @@ def _validate_chunk_strategy(strategy: str) -> str:
     if strategy not in {"both", "seconds", "fragments"}:
         raise ValueError("chunking.strategy must be one of 'both', 'seconds', or 'fragments'")
     return strategy
+
+
+def _load_language_models(ollama_data: dict[str, Any]) -> dict[str, str]:
+    """Load the extensible language-to-model map with legacy key fallback."""
+
+    language_models = ollama_data.get("language_models")
+    if language_models is not None:
+        return _expect_str_mapping(language_models, "ollama.language_models")
+
+    legacy_mapping: dict[str, str] = {}
+    if "english_model" in ollama_data:
+        legacy_mapping["en"] = _expect_str(ollama_data.get("english_model"), "ollama.english_model")
+    if "russian_model" in ollama_data:
+        legacy_mapping["ru"] = _expect_str(ollama_data.get("russian_model"), "ollama.russian_model")
+    if not legacy_mapping:
+        raise ValueError(
+            "Expected 'ollama.language_models' to be an object, or legacy keys 'english_model'/'russian_model' to be present"
+        )
+    return legacy_mapping
 
 
 def load_config(config_path: str | Path) -> AppConfig:
@@ -209,8 +244,7 @@ def load_config(config_path: str | Path) -> AppConfig:
         ollama=OllamaConfig(
             executable=_expect_str(ollama_data.get("executable"), "ollama.executable"),
             timeout_seconds=_expect_int(ollama_data.get("timeout_seconds"), "ollama.timeout_seconds"),
-            english_model=_expect_str(ollama_data.get("english_model"), "ollama.english_model"),
-            russian_model=_expect_str(ollama_data.get("russian_model"), "ollama.russian_model"),
+            language_models=_load_language_models(ollama_data),
             fallback_model=_expect_str(ollama_data.get("fallback_model"), "ollama.fallback_model"),
         ),
         chunking=ChunkingConfig(

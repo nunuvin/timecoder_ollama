@@ -119,7 +119,13 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Generate topic-change timecodes from a local MP4 using Whisper and Ollama.")
     parser.add_argument("video", help="Path to the source MP4 file")
     parser.add_argument("--config", default=str(_default_config_path()), help="Path to a JSON-with-comments config file")
-    parser.add_argument("--output-dir", help="Optional override for the root output directory")
+    parser.add_argument(
+        "--output-destination",
+        "--output-dir",
+        dest="output_destination",
+        default="outputs",
+        help="Root directory where run outputs are written (default: outputs)",
+    )
     parser.add_argument("--language", help="Optional Whisper language override, for example en or ru")
     parser.add_argument("--prompt-prefix", default="", help="Prompt text to prepend before configured prompts")
     parser.add_argument("--prompt-file", help="File whose contents are prepended before configured prompts")
@@ -176,7 +182,7 @@ def _apply_overrides(config: AppConfig, args: argparse.Namespace) -> AppConfig:
     )
     whisper = replace(config.whisper, language=args.language or config.whisper.language)
     ollama = replace(config.ollama, timeout_seconds=args.ollama_timeout_seconds or config.ollama.timeout_seconds)
-    output = replace(config.output, output_dir=args.output_dir or config.output.output_dir)
+    output = replace(config.output, output_dir=args.output_destination)
     overridden = replace(config, chunking=chunking, whisper=whisper, ollama=ollama, output=output)
     return _resolve_whisper_runtime(overridden, args.use_gpu)
 
