@@ -1,0 +1,11 @@
+.mp4
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+outputs/*
+in/*
+!in/
+!outputs/

@@ -1,0 +1,40 @@
+{
+  # Local Whisper settings.
+  "whisper": {
+    "model": "small",
+    "device": "cuda",
+    "compute_type": "float16",
+    "language": null
+  },
+
+  /* Local Ollama settings.
+     Models are assumed to already exist on this machine. */
+  "ollama": {
+    "executable": "ollama",
+    "timeout_seconds": 600,
+    "english_model": "gemma2:latest",
+    "russian_model": "rscr/vikhr_llama3.1_8b:Q4_K_M",
+    "fallback_model": "gemma2:latest"
+  },
+
+  # Default chunking uses time windows. Switch mode to "segments" if needed.
+  "chunking": {
+    "strategy": "both",
+    "mode": "seconds",
+    "seconds_per_chunk": 60,
+    "segments_per_chunk": 8
+  },
+
+  "prompts": {
+    "system_prompt": "You are given timestamp-aligned transcript text from one contiguous video chunk. Return only a short topic title. Keep it concrete and under the configured word limit.",
+    "similarity_prompt": "You compare two neighboring chunk topic titles and transcript excerpts. Return SAME if they describe the same topic, otherwise return CHANGED.",
+    "title_word_limit": 5
+  },
+
+  # Outputs are written under the CLI-selected run directory.
+  "output": {
+    "keep_temp_audio": false,
+    "keep_intermediate_json": false,
+    "output_dir": "outputs"
+  }
+}
